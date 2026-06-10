@@ -1,0 +1,55 @@
+# Create the tenant's PDB inside the shared OCI CDB.
+#
+# kind is LRPDB (LREST-based broker). The filename keeps the friendly "pdb"
+# wording; the action is `Create`. See ../../docs/cdb-pdb-concepts.md.
+#
+# __TENANT__ is substituted by scripts/onboard-tenant.sh.
+apiVersion: database.oracle.com/v1alpha1
+kind: LRPDB
+metadata:
+  name: __TENANT__-pdb
+  namespace: __TENANT__
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+    oraoperator.tenant: __TENANT__
+spec:
+  # Bind to the broker created in operator/lrest/create_lrest_pod.yaml.
+  cdbResName: "cdb-oci-exascale"
+  cdbNamespace: "oracle-database-operator-system"
+  cdbName: "CDB1"
+
+  # The PDB to create. pdbName is the Oracle identifier; one PDB per tenant is
+  # the isolation boundary.
+  pdbName: "__TENANT___PDB"
+  action: "Create"
+
+  # New PDB admin user — credentials sourced from this tenant's namespace only
+  # (populated from OCI Vault; see ../../secrets/README.md).
+  adminName:
+    secret:
+      secretName: __TENANT__-pdb-admin-user
+      key: username
+  adminPwd:
+    secret:
+      secretName: __TENANT__-pdb-admin-pwd
+      key: password
+
+  # TLS for the broker REST call (issued by cert-manager).
+  lrpdbTlsKey:
+    secret:
+      secretName: __TENANT__-tls
+      key: tls.key
+  lrpdbTlsCrt:
+    secret:
+      secretName: __TENANT__-tls
+      key: tls.crt
+
+  # Storage for the PDB's datafiles, relative to the CDB's storage on OCI.
+  fileNameConversions: "NONE"
+  totalSize: "2G"
+  tempSize: "800M"
+
+  # Leave the PDB closed on create; open_pdb.yaml flips it to READ WRITE so the
+  # open step is an explicit, reviewable action.
+  pdbState: "CLOSE"
+  unlimitedStorage: false

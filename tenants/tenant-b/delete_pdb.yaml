@@ -1,0 +1,23 @@
+apiVersion: database.oracle.com/v1alpha1
+kind: LRPDB
+metadata:
+  name: tenant-b-pdb
+  namespace: tenant-b
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+    oraoperator.tenant: tenant-b
+spec:
+  cdbResName: "cdb-oci-exascale"
+  cdbNamespace: "oracle-database-operator-system"
+  cdbName: "CDB1"
+  pdbName: "TENANT_B_PDB"
+  action: "Delete"
+  dropAction: "INCLUDING"
+  lrpdbTlsKey:
+    secret:
+      secretName: tenant-b-tls
+      key: tls.key
+  lrpdbTlsCrt:
+    secret:
+      secretName: tenant-b-tls
+      key: tls.crt

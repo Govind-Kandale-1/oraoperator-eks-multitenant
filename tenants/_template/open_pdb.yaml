@@ -1,0 +1,33 @@
+# Open the tenant's PDB READ WRITE so applications can connect to it.
+#
+# Apply after create_pdb.yaml has reconciled successfully. Separating Open from
+# Create keeps "make the database serve traffic" an explicit, auditable step —
+# important when this is driven by GitOps.
+#
+# __TENANT__ is substituted by scripts/onboard-tenant.sh.
+apiVersion: database.oracle.com/v1alpha1
+kind: LRPDB
+metadata:
+  name: __TENANT__-pdb
+  namespace: __TENANT__
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+    oraoperator.tenant: __TENANT__
+spec:
+  cdbResName: "cdb-oci-exascale"
+  cdbNamespace: "oracle-database-operator-system"
+  cdbName: "CDB1"
+  pdbName: "__TENANT___PDB"
+
+  action: "Modify"
+  pdbState: "OPEN"
+  modifyOption: "READ WRITE"
+
+  lrpdbTlsKey:
+    secret:
+      secretName: __TENANT__-tls
+      key: tls.key
+  lrpdbTlsCrt:
+    secret:
+      secretName: __TENANT__-tls
+      key: tls.crt

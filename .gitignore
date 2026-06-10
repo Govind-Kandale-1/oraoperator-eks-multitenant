@@ -1,0 +1,31 @@
+# --- Secrets: never commit credential material (see secrets/README.md) -------
+*.env
+*.env.*
+!*.env.example
+*.pem
+*.key
+!tls.key            # allow K8s manifest *field* names; real keys come from Vault
+*.p12
+*.pfx
+kubeconfig
+*.kubeconfig
+oci_api_key*
+
+# --- Terraform ---------------------------------------------------------------
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tf.plan
+crash.log
+*.tfvars
+!*.tfvars.example
+.terraformrc
+terraform.rc
+
+# --- OS / editor -------------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,29 @@
+# cert-manager — prerequisite for OraOperator
+#
+# OraOperator's admission/conversion webhooks require TLS certificates that
+# cert-manager issues and rotates. Install cert-manager BEFORE the operator.
+#
+# This file is intentionally a thin pointer rather than a vendored 5k-line
+# bundle, so the version stays explicit and auditable. Apply the upstream
+# release manifest pinned to a known-good version:
+#
+#   kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.16.2/cert-manager.yaml
+#
+# Then wait for it to be ready before continuing:
+#
+#   kubectl -n cert-manager rollout status deploy/cert-manager
+#   kubectl -n cert-manager rollout status deploy/cert-manager-webhook
+#   kubectl -n cert-manager rollout status deploy/cert-manager-cainjector
+#
+# ARM64 note: cert-manager publishes proper multi-arch images, so it runs on
+# Graviton without the tag pinning the LREST broker needs. See
+# ../../docs/arm64-considerations.md
+#
+# Namespace placeholder so `kubectl apply -f operator/install/` is well-formed
+# even before the upstream bundle is fetched.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant

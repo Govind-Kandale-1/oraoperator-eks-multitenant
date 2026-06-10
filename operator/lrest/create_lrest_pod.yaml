@@ -1,0 +1,77 @@
+# LREST broker — the bridge between the operator and the external OCI CDB.
+#
+# This is the ONE component that needs:
+#   - network reachability to the OCI CDB listener (over FastConnect/VPN), and
+#   - the CDB administrator credential.
+# Both stay scoped to the operator namespace; tenants never get either.
+#
+# ============================================================================
+# ARM64 / GRAVITON: read ../../docs/arm64-considerations.md before changing the
+# image. The default sample image is amd64 and will CrashLoopBackOff with
+# `exec format error` on Graviton nodes. Pin a VERIFIED arm64 tag (ideally by
+# @sha256 digest). Never use an unqualified :latest here.
+# Verify a tag is arm64-capable:
+#   docker buildx imagetools inspect <image>:<tag>   # look for architecture: arm64
+# ============================================================================
+apiVersion: database.oracle.com/v1alpha1
+kind: LREST
+metadata:
+  name: cdb-oci-exascale
+  namespace: oracle-database-operator-system
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+spec:
+  # --- Target CDB on OCI -----------------------------------------------------
+  cdbName: "CDB1"                      # CDB name as known to Oracle
+  dbServer: "10.1.1.20"               # OCI CDB private IP reachable over the cross-cloud link
+                                       # (see ../../docs/architecture.md — DNS section)
+  dbPort: 1521
+  serviceName: "cdb1.sub.vcn.oraclevcn.com"   # CDB service / connect service name
+
+  # --- Broker image (ARM64-sensitive — see banner above) ---------------------
+  lrestImage: "container-registry.oracle.com/database/operator:lrest-arm64"
+  lrestImagePullPolicy: Always
+  replicas: 1
+
+  # --- Credentials (sourced from OCI Vault → K8s Secrets) --------------------
+  # See ../../secrets/README.md. These Secrets live ONLY in this namespace.
+  cdbAdminUser:
+    secret:
+      secretName: cdb-admin-user
+      key: username
+  cdbAdminPwd:
+    secret:
+      secretName: cdb-admin-pwd
+      key: password
+  # Credential the broker hands to tenants for their LRPDB REST calls.
+  lrestAdminUser:
+    secret:
+      secretName: lrest-admin-user
+      key: username
+  lrestAdminPwd:
+    secret:
+      secretName: lrest-admin-pwd
+      key: password
+  # TLS material for the broker's own HTTPS endpoint (issued by cert-manager).
+  cdbTlsKey:
+    secret:
+      secretName: lrest-tls
+      key: tls.key
+  cdbTlsCrt:
+    secret:
+      secretName: lrest-tls
+      key: tls.crt
+  cdbPubKey:
+    secret:
+      secretName: lrest-pub-key
+      key: publicKey
+  cdbPrvKey:
+    secret:
+      secretName: lrest-prv-key
+      key: privateKey
+
+  # --- Scheduling (escape hatch documented in arm64-considerations.md) -------
+  # If no arm64 broker image exists for your version, pin the broker to amd64
+  # nodes instead of fighting it. Leave commented when using an arm64 image.
+  # nodeSelector:
+  #   kubernetes.io/arch: amd64

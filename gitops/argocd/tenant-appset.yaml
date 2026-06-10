@@ -1,0 +1,59 @@
+# ApplicationSet: one ArgoCD Application per tenant, generated automatically.
+#
+# This is the heart of the GitOps-for-PDBs idea. A git-directory generator scans
+# tenants/* and emits one Application per tenant directory. Add a tenant by
+# committing tenants/<name>/ (onboard-tenant.sh does this) and the tenant's PDB
+# CRDs are reconciled with no manual `kubectl apply`. Remove the directory and
+# ArgoCD prunes the app.
+#
+# Why this matters: PDB lifecycle becomes a reviewable git history. "Who opened
+# tenant-b's PDB and when" is a commit, not a tribal `kubectl` memory.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: oraoperator-tenants
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Govind-Kandale-1/oraoperator-eks-multitenant.git
+        revision: main
+        # One entry per tenant directory. The leading underscore on _template
+        # excludes it from matching, so the template is never deployed.
+        directories:
+          - path: tenants/*
+          - path: tenants/_template
+            exclude: true
+  template:
+    metadata:
+      name: "tenant-{{.path.basename}}"
+      labels:
+        app.kubernetes.io/part-of: oraoperator-eks-multitenant
+        oraoperator.tenant: "{{.path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/Govind-Kandale-1/oraoperator-eks-multitenant.git
+        targetRevision: main
+        path: "{{.path.path}}"
+        # Deploy namespace + create_pdb + open_pdb. delete_pdb.yaml is excluded
+        # from auto-sync — dropping a PDB must be a deliberate offboard action,
+        # not something ArgoCD does on its own.
+        directory:
+          include: "{namespace.yaml,create_pdb.yaml,open_pdb.yaml}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.path.basename}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          # PDB Create then Open ordering is handled by the operator's
+          # reconcile; if you need strict ordering, add argocd sync-waves as
+          # annotations on the two manifests.

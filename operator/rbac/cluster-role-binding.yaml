@@ -1,0 +1,49 @@
+# Cluster-scoped RBAC for OraOperator
+#
+# The operator watches LREST / LRPDB resources across the tenant namespaces it
+# manages. This binds the operator's ServiceAccount to a ClusterRole granting
+# exactly the verbs it needs on the database.oracle.com CRDs — no more.
+#
+# Scope decision: we grant cluster-wide watch on the CRDs (so new tenant
+# namespaces are picked up without re-binding), but the *credential* boundary is
+# enforced separately — the CDB admin secret only ever lives in the operator
+# namespace, and tenant Secrets are namespace-scoped via namespace-role-binding.yaml.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: oraoperator-lrest-manager
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+rules:
+  - apiGroups: ["database.oracle.com"]
+    resources:
+      - lrests
+      - lrests/status
+      - lrpdbs
+      - lrpdbs/status
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Read-only on Secrets cluster-wide so the controller can resolve the
+  # credential references named by LREST/LRPDB specs. Write access to Secrets is
+  # deliberately NOT granted.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oraoperator-lrest-manager
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: oraoperator-lrest-manager
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: oracle-database-operator-system

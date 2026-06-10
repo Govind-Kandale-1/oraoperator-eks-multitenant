@@ -1,0 +1,9 @@
+# Namespace for a tenant. Copy this directory via scripts/onboard-tenant.sh,
+# which replaces __TENANT__ with the real tenant name.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: __TENANT__
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+    oraoperator.tenant: __TENANT__

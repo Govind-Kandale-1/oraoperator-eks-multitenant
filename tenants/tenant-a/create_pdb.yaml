@@ -1,0 +1,35 @@
+apiVersion: database.oracle.com/v1alpha1
+kind: LRPDB
+metadata:
+  name: tenant-a-pdb
+  namespace: tenant-a
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+    oraoperator.tenant: tenant-a
+spec:
+  cdbResName: "cdb-oci-exascale"
+  cdbNamespace: "oracle-database-operator-system"
+  cdbName: "CDB1"
+  pdbName: "TENANT_A_PDB"
+  action: "Create"
+  adminName:
+    secret:
+      secretName: tenant-a-pdb-admin-user
+      key: username
+  adminPwd:
+    secret:
+      secretName: tenant-a-pdb-admin-pwd
+      key: password
+  lrpdbTlsKey:
+    secret:
+      secretName: tenant-a-tls
+      key: tls.key
+  lrpdbTlsCrt:
+    secret:
+      secretName: tenant-a-tls
+      key: tls.crt
+  fileNameConversions: "NONE"
+  totalSize: "2G"
+  tempSize: "800M"
+  pdbState: "CLOSE"
+  unlimitedStorage: false

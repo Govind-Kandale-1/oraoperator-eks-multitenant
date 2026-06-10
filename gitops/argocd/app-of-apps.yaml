@@ -1,0 +1,33 @@
+# App-of-apps: the single root Application ArgoCD watches.
+#
+# It points at this gitops/argocd directory, so adding the ApplicationSet (and
+# any future cluster-scoped apps) is itself GitOps-managed. Bootstrap once:
+#
+#   kubectl apply -n argocd -f gitops/argocd/app-of-apps.yaml
+#
+# From then on, everything else flows from git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: oraoperator-root
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    # Point this at your fork/clone URL.
+    repoURL: https://github.com/Govind-Kandale-1/oraoperator-eks-multitenant.git
+    targetRevision: main
+    path: gitops/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

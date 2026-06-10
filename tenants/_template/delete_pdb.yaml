@@ -1,0 +1,35 @@
+# Delete (drop) the tenant's PDB.
+#
+# DESTRUCTIVE. `INCLUDING DATAFILES` removes the datafiles too — there is no
+# undo short of restoring the CDB. scripts/offboard-tenant.sh closes the PDB
+# first, then applies this. Keep this file out of the normal ArgoCD sync path
+# (it is applied deliberately during offboarding, not auto-reconciled).
+#
+# __TENANT__ is substituted by scripts/onboard-tenant.sh.
+apiVersion: database.oracle.com/v1alpha1
+kind: LRPDB
+metadata:
+  name: __TENANT__-pdb
+  namespace: __TENANT__
+  labels:
+    app.kubernetes.io/part-of: oraoperator-eks-multitenant
+    oraoperator.tenant: __TENANT__
+spec:
+  cdbResName: "cdb-oci-exascale"
+  cdbNamespace: "oracle-database-operator-system"
+  cdbName: "CDB1"
+  pdbName: "__TENANT___PDB"
+
+  action: "Delete"
+  # INCLUDING DATAFILES is irreversible. Set dropAction to KEEP if you want the
+  # datafiles retained (e.g. to plug the PDB into another CDB later).
+  dropAction: "INCLUDING"
+
+  lrpdbTlsKey:
+    secret:
+      secretName: __TENANT__-tls
+      key: tls.key
+  lrpdbTlsCrt:
+    secret:
+      secretName: __TENANT__-tls
+      key: tls.crt
